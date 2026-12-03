@@ -2,6 +2,7 @@ import { AriaRoles, mergeClassNames, text, VirtualDomElements, type VirtualDomNo
 import type { AccountsState } from '../AccountsState/AccountsState.ts'
 import * as DomEventListenerFunctions from '../DomEventListenerFunctions/DomEventListenerFunctions.ts'
 import * as GetAccountVirtualDom from '../GetAccountVirtualDom/GetAccountVirtualDom.ts'
+import * as UiStrings from '../UiStrings/UiStrings.ts'
 
 const actions: VirtualDomNode = { childCount: 1, className: 'AccountsActions', type: VirtualDomElements.Div }
 
@@ -40,25 +41,19 @@ export const getAccountsVirtualDom = (state: AccountsState): readonly VirtualDom
     (account) => account.kind !== 'integration' || !account.parentAccountId || !loginIds.has(account.parentAccountId),
   )
   const dom: VirtualDomNode[] = [
-    { ariaLabel: 'Accounts', childCount: accounts.length === 0 ? 4 : 3, className: viewletClassName, type: VirtualDomElements.Div },
+    { ariaLabel: UiStrings.title, childCount: accounts.length === 0 ? 4 : 3, className: viewletClassName, type: VirtualDomElements.Div },
     actions,
     addButton,
-    text('Add Another Account'),
+    text(UiStrings.addAnotherAccount),
     status,
-    text(errorMessage || `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'} connected`),
-    { ariaLabel: 'Connected accounts', childCount: topLevelAccounts.length, className: 'AccountList', type: VirtualDomElements.Ul },
+    text(errorMessage || UiStrings.connectedCount(accounts.length)),
+    { ariaLabel: UiStrings.connectedAccounts, childCount: topLevelAccounts.length, className: 'AccountList', type: VirtualDomElements.Ul },
     ...topLevelAccounts.flatMap((account) =>
       GetAccountVirtualDom.getAccountVirtualDom(account, accounts.length, childrenByAccountId.get(account.id)),
     ),
   ]
-  if (accounts.length === 0 && !errorMessage) {
-    dom.push(
-      emptyState,
-      emptyHeading,
-      text('No accounts connected'),
-      emptyDescription,
-      text('Add an account to get started. You can connect more than one.'),
-    )
+  if (!errorMessage && accounts.length === 0) {
+    dom.push(emptyState, emptyHeading, text(UiStrings.noAccounts), emptyDescription, text(UiStrings.accountsHelp))
   }
   return dom
 }

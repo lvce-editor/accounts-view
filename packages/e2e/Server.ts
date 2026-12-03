@@ -49,7 +49,7 @@ const server = createServer((request, response) => {
       '/fixture.js': fixturePath,
       '/tests/_test-harness.js': join(testRoot, '_test-harness.js'),
     }
-    const testMatch = pathname.match(testPathRegex)
+    const testMatch = testPathRegex.exec(pathname)
     const file = files[pathname] || (testMatch ? join(testRoot, testMatch[1]) : '')
     if (!file) {
       response.writeHead(404).end()

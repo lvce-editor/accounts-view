@@ -280,8 +280,7 @@ test('failed integration disconnect keeps the account visible and reports the er
   commandMap['Accounts.create'](8)
   await commandMap['Accounts.loadContent'](8, [integration])
   await commandMap['Accounts.handleClick'](8, 'disconnect:connection:openrouter')
-  const state = AccountsStates.get(8).newState
-  const { accounts, errorMessage } = state
+  const { accounts, errorMessage } = AccountsStates.get(8).newState
   expect(accounts).toEqual([integration])
   expect(errorMessage).toBe('Unable to disconnect OpenRouter (500).')
   expect(rpc.invocations).toEqual([['Layout.disconnectConnectedAccount', 'openrouter']])

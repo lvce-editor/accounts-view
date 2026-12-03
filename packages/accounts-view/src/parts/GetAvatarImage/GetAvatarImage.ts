@@ -7,9 +7,14 @@ export interface AvatarImage {
   readonly contentType: string
 }
 
+interface CachedAvatarImage {
+  readonly body: unknown
+  readonly headers?: Readonly<Record<string, string>>
+}
+
 export const getAvatarImage = async (avatarUrl: string): Promise<AvatarImage> => {
   try {
-    const cached = await CacheWorker.invoke('Cache.getCacheStorageItem', avatarUrl, cacheName)
+    const cached = (await CacheWorker.invoke('Cache.getCacheStorageItem', avatarUrl, cacheName)) as CachedAvatarImage | undefined
     if (cached?.body instanceof ArrayBuffer) {
       return {
         body: cached.body,
