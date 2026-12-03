@@ -1,8 +1,5 @@
 export const isGithubAvatarUrl = (provider: string, avatarUrl: string | undefined): avatarUrl is string => {
-  if (provider.toLowerCase() !== 'github' || !avatarUrl) {
-    return false
-  }
-  if (!URL.canParse(avatarUrl)) {
+  if (!avatarUrl || provider.toLowerCase() !== 'github' || !URL.canParse(avatarUrl)) {
     return false
   }
   const url = new URL(avatarUrl)

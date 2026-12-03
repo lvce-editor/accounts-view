@@ -18,7 +18,7 @@
     "build:watch": "node packages/build/src/build.ts --watch"
   },
   "devDependencies": {
-    "@lvce-editor/eslint-config": "^18.14.2",
+    "@lvce-editor/eslint-config": "^19.0.1",
     "@types/node": "^22.20.1",
     "eslint": "^10.12.0",
     "knip": "^6.39.0",

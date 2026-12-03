@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    "noFallthroughCasesInSwitch": true,
+    "libReplacement": false,
     "target": "esnext",
     "lib": ["esnext", "dom"],
     "module": "nodenext",
