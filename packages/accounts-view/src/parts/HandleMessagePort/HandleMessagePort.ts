@@ -1,7 +1,6 @@
 import { PlainMessagePortRpc } from '@lvce-editor/rpc'
-import { RendererWorker } from '@lvce-editor/rpc-registry'
+import { RendererWorker, RendererProcess } from '@lvce-editor/rpc-registry'
 import * as AccountsStates from '../AccountsStates/AccountsStates.ts'
-import * as RendererProcess from '../RendererProcess/RendererProcess.ts'
 
 export const handleMessagePort = async (port: MessagePort, setAsRendererProcess = true): Promise<void> => {
   const rpc = await PlainMessagePortRpc.create({
