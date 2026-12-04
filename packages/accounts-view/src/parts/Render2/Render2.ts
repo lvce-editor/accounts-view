@@ -1,7 +1,7 @@
+import { RendererProcess } from '@lvce-editor/rpc-registry'
 import * as AccountsStates from '../AccountsStates/AccountsStates.ts'
 import * as DiffType from '../DiffType/DiffType.ts'
 import * as RenderAccounts from '../RenderAccounts/RenderAccounts.ts'
-import * as RendererProcess from '../RendererProcess/RendererProcess.ts'
 
 export const render2 = async (uid: number, diffResult: readonly number[]): Promise<readonly (readonly unknown[])[]> => {
   const { oldState, scheduledState } = AccountsStates.get(uid)

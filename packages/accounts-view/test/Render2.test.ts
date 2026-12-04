@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from '@jest/globals'
 import { createMockRpc } from '@lvce-editor/rpc'
+import { RendererProcess } from '@lvce-editor/rpc-registry'
 import * as AccountsStates from '../src/parts/AccountsStates/AccountsStates.ts'
 import { commandMap } from '../src/parts/CommandMap/CommandMap.ts'
-import * as RendererProcess from '../src/parts/RendererProcess/RendererProcess.ts'
 
 beforeEach(() => {
   AccountsStates.clear()
