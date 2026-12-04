@@ -1,4 +1,4 @@
-import { beforeEach, expect, jest, test } from '@jest/globals'
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import { createMockRpc } from '@lvce-editor/rpc'
 import { RendererWorker } from '@lvce-editor/rpc-registry'
 import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
@@ -13,6 +13,10 @@ const account = { active: true, color: 'blue', displayName: 'Test User', email: 
 beforeEach(() => {
   AccountsStates.clear()
   AccountsStates.registerCommands(commandMap)
+})
+
+afterEach(() => {
+  jest.useRealTimers()
 })
 
 test('loads the auth registry through the renderer and renders once', async () => {
@@ -287,6 +291,7 @@ test('failed integration disconnect keeps the account visible and reports the er
 })
 
 test('loads a GitHub avatar asynchronously and releases the image URL on dispose', async () => {
+  const rendered = Promise.withResolvers<void>()
   CacheWorker.set(
     createMockRpc({
       commandMap: {
@@ -294,12 +299,12 @@ test('loads a GitHub avatar asynchronously and releases the image URL on dispose
       },
     }),
   )
-  using rendererRpc = RendererWorker.registerMockRpc({ 'Viewlet.requestRender': () => undefined })
+  using rendererRpc = RendererWorker.registerMockRpc({ 'Viewlet.requestRender': rendered.resolve })
   const createObjectUrl = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:avatar')
   const revokeObjectUrl = jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   commandMap['Accounts.create'](3)
   await commandMap['Accounts.loadContent'](3, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/1' }])
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await rendered.promise
   expect(AccountsStates.get(3).newState.accounts[0].avatarSrc).toBe('blob:avatar')
   expect(
     getAccountsVirtualDom(AccountsStates.get(3).newState).some((node) => node.type === VirtualDomElements.Img && node.src === 'blob:avatar'),
@@ -312,6 +317,7 @@ test('loads a GitHub avatar asynchronously and releases the image URL on dispose
 })
 
 test('does not restore a signed-out account after its avatar request completes', async () => {
+  jest.useFakeTimers()
   const cachedImage = Promise.withResolvers<{ body: ArrayBuffer; headers: { 'content-type': string } } | null>()
   CacheWorker.set(createMockRpc({ commandMap: { 'Cache.getCacheStorageItem': () => cachedImage.promise } }))
   const createObjectUrl = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:late-avatar')
@@ -319,18 +325,19 @@ test('does not restore a signed-out account after its avatar request completes',
   await commandMap['Accounts.loadContent'](4, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/2' }])
   await commandMap['Accounts.loadContent'](4, [])
   cachedImage.resolve({ body: Uint8Array.from([1]).buffer, headers: { 'content-type': 'image/png' } })
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await jest.advanceTimersByTimeAsync(0)
   expect(AccountsStates.get(4).newState.accounts).toEqual([])
   expect(createObjectUrl).not.toHaveBeenCalled()
   createObjectUrl.mockRestore()
 })
 
 test('keeps initials when avatar download fails', async () => {
+  jest.useFakeTimers()
   CacheWorker.set(createMockRpc({ commandMap: { 'Cache.getCacheStorageItem': () => null } }))
   const fetchMock = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('network unavailable'))
   commandMap['Accounts.create'](5)
   await commandMap['Accounts.loadContent'](5, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/5' }])
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await jest.advanceTimersByTimeAsync(0)
   const dom = getAccountsVirtualDom(AccountsStates.get(5).newState)
   expect(dom.some((node) => node.type === VirtualDomElements.Img)).toBe(false)
   expect(dom.some((node) => node.text === 'TU')).toBe(true)
@@ -338,6 +345,14 @@ test('keeps initials when avatar download fails', async () => {
 })
 
 test('releases an avatar URL when an account avatar is replaced', async () => {
+  const oldAvatarRendered = Promise.withResolvers<void>()
+  const newAvatarRendered = Promise.withResolvers<void>()
+  using rendererRpc = RendererWorker.registerMockRpc({
+    'Viewlet.requestRender': jest
+      .fn<() => void>()
+      .mockImplementationOnce(oldAvatarRendered.resolve)
+      .mockImplementationOnce(newAvatarRendered.resolve),
+  })
   CacheWorker.set(
     createMockRpc({
       commandMap: {
@@ -349,10 +364,14 @@ test('releases an avatar URL when an account avatar is replaced', async () => {
   const revokeObjectUrl = jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   commandMap['Accounts.create'](6)
   await commandMap['Accounts.loadContent'](6, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/6?v=1' }])
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await oldAvatarRendered.promise
   await commandMap['Accounts.loadContent'](6, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/6?v=2' }])
   expect(revokeObjectUrl).toHaveBeenCalledWith('blob:old-avatar')
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await newAvatarRendered.promise
+  expect(rendererRpc.invocations).toEqual([
+    ['Viewlet.requestRender', 6],
+    ['Viewlet.requestRender', 6],
+  ])
   commandMap['Accounts.dispose'](6)
   expect(revokeObjectUrl).toHaveBeenCalledWith('blob:new-avatar')
   createObjectUrl.mockRestore()
