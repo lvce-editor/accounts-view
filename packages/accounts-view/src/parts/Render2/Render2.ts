@@ -22,7 +22,7 @@ export const render2 = async (uid: number, diffResult: readonly number[]): Promi
     const transactionId = await RendererProcess.invoke('Viewlet.queueCommands', uid, [...commands, ['Viewlet.setUid', uid, uid]])
     return [['Viewlet.commitPending', uid, transactionId]]
   } catch (error) {
-    const current = AccountsStates.get(uid)
+    const current = AccountsStates.find(uid)
     if (current?.oldState === scheduledState) {
       AccountsStates.set(uid, oldState, current.newState, current.scheduledState)
     }
