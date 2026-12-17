@@ -1,8 +1,7 @@
-import type { AccountsState } from '../AccountsState/AccountsState.ts'
 import * as AccountsStates from '../AccountsStates/AccountsStates.ts'
 
 export const dispose = (uid: number): void => {
-  const state = AccountsStates.get(uid)?.newState as AccountsState | undefined
+  const state = AccountsStates.find(uid)?.newState
   if (state) {
     const { accounts } = state
     for (const account of accounts) {

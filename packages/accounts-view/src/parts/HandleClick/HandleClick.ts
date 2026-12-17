@@ -29,9 +29,11 @@ export const handleClick = async (state: AccountsState, name: string): Promise<A
     }
     try {
       await RendererWorker.invoke('Layout.disconnectConnectedAccount', account.connectionId)
-      return loadContent({ ...state, errorMessage: '' })
+      // eslint-disable-next-line virtual-dom/no-stale-state-after-await -- handleClick runs through wrapSerialCommand and loadContent reloads the accounts, so no command state is lost
+      return await loadContent({ ...state, errorMessage: '' })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unable to disconnect account.'
+      // eslint-disable-next-line virtual-dom/no-stale-state-after-await -- handleClick runs through wrapSerialCommand, so no other command updates this view's state while the disconnect is pending
       return { ...state, errorMessage }
     }
   }

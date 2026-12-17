@@ -32,7 +32,7 @@ export const loadAvatar = async (uid: number, account: Account): Promise<void> =
   } catch {
     return
   }
-  const current = AccountsStates.get(uid)?.newState
+  const current = AccountsStates.find(uid)?.newState
   if (!current) {
     return
   }
@@ -53,7 +53,7 @@ export const loadAvatar = async (uid: number, account: Account): Promise<void> =
     await RendererWorker.invoke('Viewlet.requestRender', uid)
   } catch {
     URL.revokeObjectURL(avatarSrc)
-    const latest = AccountsStates.get(uid)?.newState
+    const latest = AccountsStates.find(uid)?.newState
     if (latest) {
       const revertedAccounts = latest.accounts.map((item) => {
         if (item.id !== id || item.avatarSrc !== avatarSrc) {
