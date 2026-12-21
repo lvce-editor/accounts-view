@@ -23,11 +23,11 @@ test('loads the auth registry through the renderer and renders once', async () =
   using rpc = RendererWorker.registerMockRpc({ 'Layout.getAccounts': () => [account] })
   commandMap['Accounts.create'](1)
   await commandMap['Accounts.loadContent'](1)
-  expect(rpc.invocations).toEqual([['Layout.getAccounts']])
-  expect(AccountsStates.get(1).newState.accounts).toEqual([account])
+  expect(rpc.invocations).toStrictEqual([['Layout.getAccounts']])
+  expect(AccountsStates.get(1).newState.accounts).toStrictEqual([account])
   const commands = await commandMap['Accounts.render2'](1, commandMap['Accounts.diff2'](1))
   expect(commands[0][0]).toBe('Viewlet.setDom2')
-  expect(commandMap['Accounts.diff2'](1)).toEqual([])
+  expect(commandMap['Accounts.diff2'](1)).toStrictEqual([])
 })
 
 test('keeps the accounts view usable when loading accounts fails and clears the error after recovery', async () => {
@@ -44,7 +44,7 @@ test('keeps the accounts view usable when loading accounts fails and clears the 
   await commandMap['Accounts.loadContent'](1)
 
   const failedState = AccountsStates.get(1).newState
-  expect(failedState.accounts).toEqual([])
+  expect(failedState.accounts).toStrictEqual([])
   expect(failedState.errorMessage).toBe('Unable to load accounts: Failed to fetch')
   const failedDom = getAccountsVirtualDom(failedState)
   expect(failedDom.some((node) => node.text === 'Unable to load accounts: Failed to fetch')).toBe(true)
@@ -53,8 +53,8 @@ test('keeps the accounts view usable when loading accounts fails and clears the 
 
   failToLoadAccounts = false
   await commandMap['Accounts.loadContent'](1)
-  expect(rpc.invocations).toEqual([['Layout.getAccounts'], ['Layout.getAccounts']])
-  expect(AccountsStates.get(1).newState.accounts).toEqual([account])
+  expect(rpc.invocations).toStrictEqual([['Layout.getAccounts'], ['Layout.getAccounts']])
+  expect(AccountsStates.get(1).newState.accounts).toStrictEqual([account])
   expect(AccountsStates.get(1).newState.errorMessage).toBe('')
 })
 
@@ -67,8 +67,8 @@ test('preserves previously loaded accounts when reloading fails', async () => {
   commandMap['Accounts.create'](1)
   await commandMap['Accounts.loadContent'](1, [account])
   await commandMap['Accounts.loadContent'](1)
-  expect(rpc.invocations).toEqual([['Layout.getAccounts']])
-  expect(AccountsStates.get(1).newState.accounts).toEqual([account])
+  expect(rpc.invocations).toStrictEqual([['Layout.getAccounts']])
+  expect(AccountsStates.get(1).newState.accounts).toStrictEqual([account])
   expect(AccountsStates.get(1).newState.errorMessage).toBe('Unable to load accounts: Failed to fetch')
 })
 
@@ -99,7 +99,7 @@ test('add, switch, and sign out invoke real account commands and reload safe acc
   await commandMap['Accounts.handleClick'](1, 'add-account')
   expect(AccountsStates.get(1).newState.accounts).toHaveLength(2)
   await commandMap['Accounts.handleClick'](1, 'use-account:test')
-  expect(AccountsStates.get(1).newState.accounts.map((item) => item.active)).toEqual([true, false])
+  expect(AccountsStates.get(1).newState.accounts.map((item) => item.active)).toStrictEqual([true, false])
   await commandMap['Accounts.handleClick'](1, 'sign-out:second')
   expect(AccountsStates.get(1).newState.accounts).toHaveLength(1)
   expect(rpc.invocations).toContainEqual(['Layout.signIn'])
@@ -116,8 +116,8 @@ test('failed additional login preserves the existing view state', async () => {
   commandMap['Accounts.create'](1)
   await commandMap['Accounts.loadContent'](1, [account])
   await expect(commandMap['Accounts.handleClick'](1, 'add-account')).rejects.toThrow('Login cancelled.')
-  expect(AccountsStates.get(1).newState.accounts).toEqual([account])
-  expect(rpc.invocations).toEqual([['Layout.signIn']])
+  expect(AccountsStates.get(1).newState.accounts).toStrictEqual([account])
+  expect(rpc.invocations).toStrictEqual([['Layout.signIn']])
 })
 
 test('snapshots supplied data, ignores missing accounts, and isolates view disposal', async () => {
@@ -132,7 +132,7 @@ test('snapshots supplied data, ignores missing accounts, and isolates view dispo
   await commandMap['Accounts.handleClick'](1, 'unknown')
   await commandMap['Accounts.handleClick'](1, 'sign-out:missing')
   await commandMap['Accounts.handleClick'](1, 'use-account:missing')
-  expect(commandMap['Accounts.diff2'](1)).toEqual([])
+  expect(commandMap['Accounts.diff2'](1)).toStrictEqual([])
   commandMap['Accounts.dispose'](2)
   expect(AccountsStates.get(2)).toBeUndefined()
   expect(AccountsStates.get(1).newState.accounts).toHaveLength(1)
@@ -259,7 +259,7 @@ test('removing a login and reloading removes its integrations from the account t
   await commandMap['Accounts.loadContent'](12)
   await commandMap['Accounts.handleClick'](12, 'sign-out:test')
   const dom = getAccountsVirtualDom(AccountsStates.get(12).newState)
-  expect(AccountsStates.get(12).newState.accounts).toEqual([other])
+  expect(AccountsStates.get(12).newState.accounts).toStrictEqual([other])
   expect(dom.some((node) => node.text === 'OpenRouter')).toBe(false)
   expect(dom.some((node) => node.className === 'AccountChildren')).toBe(false)
   expect(rpc.invocations).toContainEqual(['Layout.getAccounts'])
@@ -285,9 +285,9 @@ test('failed integration disconnect keeps the account visible and reports the er
   await commandMap['Accounts.loadContent'](8, [integration])
   await commandMap['Accounts.handleClick'](8, 'disconnect:connection:openrouter')
   const { accounts, errorMessage } = AccountsStates.get(8).newState
-  expect(accounts).toEqual([integration])
+  expect(accounts).toStrictEqual([integration])
   expect(errorMessage).toBe('Unable to disconnect OpenRouter (500).')
-  expect(rpc.invocations).toEqual([['Layout.disconnectConnectedAccount', 'openrouter']])
+  expect(rpc.invocations).toStrictEqual([['Layout.disconnectConnectedAccount', 'openrouter']])
 })
 
 test('loads a GitHub avatar asynchronously and releases the image URL on dispose', async () => {
@@ -309,7 +309,7 @@ test('loads a GitHub avatar asynchronously and releases the image URL on dispose
   expect(
     getAccountsVirtualDom(AccountsStates.get(3).newState).some((node) => node.type === VirtualDomElements.Img && node.src === 'blob:avatar'),
   ).toBe(true)
-  expect(rendererRpc.invocations).toEqual([['Viewlet.requestRender', 3]])
+  expect(rendererRpc.invocations).toStrictEqual([['Viewlet.requestRender', 3]])
   commandMap['Accounts.dispose'](3)
   expect(revokeObjectUrl).toHaveBeenCalledWith('blob:avatar')
   createObjectUrl.mockRestore()
@@ -326,7 +326,7 @@ test('does not restore a signed-out account after its avatar request completes',
   await commandMap['Accounts.loadContent'](4, [])
   cachedImage.resolve({ body: Uint8Array.from([1]).buffer, headers: { 'content-type': 'image/png' } })
   await jest.advanceTimersByTimeAsync(0)
-  expect(AccountsStates.get(4).newState.accounts).toEqual([])
+  expect(AccountsStates.get(4).newState.accounts).toStrictEqual([])
   expect(createObjectUrl).not.toHaveBeenCalled()
   createObjectUrl.mockRestore()
 })
@@ -368,7 +368,7 @@ test('releases an avatar URL when an account avatar is replaced', async () => {
   await commandMap['Accounts.loadContent'](6, [{ ...account, avatarUrl: 'https://avatars.githubusercontent.com/u/6?v=2' }])
   expect(revokeObjectUrl).toHaveBeenCalledWith('blob:old-avatar')
   await newAvatarRendered.promise
-  expect(rendererRpc.invocations).toEqual([
+  expect(rendererRpc.invocations).toStrictEqual([
     ['Viewlet.requestRender', 6],
     ['Viewlet.requestRender', 6],
   ])
